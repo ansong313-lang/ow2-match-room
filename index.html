@@ -17,7 +17,18 @@ button{border:0;border-radius:10px;padding:11px 15px;cursor:pointer;font-weight:
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:separate;border-spacing:0;min-width:1050px}th{text-align:left;color:#9eabbe;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:0 10px 11px}td{padding:10px 8px;border-top:1px solid #252e3c;vertical-align:middle}td:first-child{color:#78869b;font-size:12px;width:50px;padding-left:10px}
 input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #303b4d;border-radius:8px;padding:10px 11px;outline:none;font:inherit;font-size:13px;min-width:0}input:focus,select:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,138,61,.12)}select{cursor:pointer}.table-footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-top:16px}.hint,.footnote{color:var(--muted);font-size:12px;line-height:1.7}.error,.notice{display:none;margin-top:14px;padding:12px 14px;border-radius:10px;font-size:13px}.error{color:#ffd4d6;background:rgba(255,111,120,.1);border:1px solid rgba(255,111,120,.3)}.notice{color:#c7f7df;background:rgba(99,214,163,.08);border:1px solid rgba(99,214,163,.25)}
 .results{margin-bottom:18px}.results-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}.score-chip{background:#1c2633;border:1px solid #344155;border-radius:10px;padding:9px 12px;font-size:12px;color:#c9d3e2}.score-chip strong{color:var(--green);font-size:15px;margin-left:6px}.teams{display:grid;grid-template-columns:1fr 1fr;gap:16px}.team{overflow:hidden;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,#18202c,#121720)}.team-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 19px;border-bottom:1px solid var(--line)}.team-title{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:900}.team-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-size:13px}.team-a .team-mark{color:#a8ddff;background:rgba(89,184,255,.14);border:1px solid rgba(89,184,255,.3)}.team-b .team-mark{color:#ffc18f;background:rgba(255,138,61,.14);border:1px solid rgba(255,138,61,.3)}.avg{text-align:right;color:var(--muted);font-size:11px}.avg strong{display:block;color:var(--text);font-size:19px;margin-top:3px}.members{padding:10px;display:grid;gap:8px}.member{display:flex;align-items:center;gap:12px;padding:12px;background:rgba(255,255,255,.025);border:1px solid #252e3b;border-radius:11px}.role-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:9px;background:#222c3a;color:#cbd5e4;font-weight:900;font-size:12px}.member-info{min-width:0;flex:1}.member-name{font-weight:800;font-size:14px;overflow-wrap:anywhere}.member-meta{display:flex;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:5px}.tag{border-radius:5px;padding:3px 6px;background:#222c3a}.tag.match{color:#83e4b8;background:rgba(99,214,163,.1)}.points{color:#dfe6f1;font-weight:800;font-variant-numeric:tabular-nums;font-size:13px}.empty{text-align:center;border:1px dashed #354154;border-radius:16px;padding:35px 18px;color:var(--muted);background:rgba(20,25,35,.55)}.empty .symbol{font-size:28px;margin-bottom:9px;color:var(--orange)}
-.map-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}.map-display{background:linear-gradient(135deg,#1d2938,#111720);border:1px solid #334155;border-radius:14px;padding:22px;min-width:220px}.map-label{color:var(--orange);font-size:11px;font-weight:900;letter-spacing:.12em}.map-name{font-size:26px;font-weight:900;margin:8px 0 5px}.map-mode{color:var(--muted);font-size:12px}
+.map-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}.map-display{position:relative;overflow:hidden;background:linear-gradient(135deg,#1d2938,#111720);border:1px solid #334155;border-radius:14px;padding:22px;min-width:250px;transition:border-color .25s,box-shadow .25s}
+.map-display.spinning{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,138,61,.18),0 14px 34px rgba(255,138,61,.16)}
+.map-display.landed{border-color:var(--green);box-shadow:0 0 0 3px rgba(99,214,163,.22),0 14px 34px rgba(99,214,163,.16)}
+.map-label{color:var(--orange);font-size:11px;font-weight:900;letter-spacing:.12em;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.roulette-viewport{position:relative;height:44px;overflow:hidden;margin:6px 0 4px;display:flex;align-items:center}
+.roulette-strip{display:flex;flex-direction:column;will-change:transform}
+.roulette-item{height:44px;display:flex;align-items:center;font-size:26px;font-weight:900;line-height:44px;white-space:nowrap;letter-spacing:-.02em}
+.roulette-item.blurred{filter:blur(1.4px);opacity:.85}
+.map-name{font-size:26px;font-weight:900;margin:8px 0 5px}
+.map-mode{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px}
+.roulette-badge{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(255,138,61,.16);color:var(--orange);font-weight:800;letter-spacing:.04em}
+.roulette-badge.done{background:rgba(99,214,163,.16);color:var(--green)}
 .draft-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.draft-team{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#111720}.draft-title{padding:14px 16px;background:#1a2230;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.draft-content{padding:14px;display:grid;gap:13px}.slot-group label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}.slot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.slot-grid select{font-size:12px;padding:9px 7px}.hero-status{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.6}.section-actions{display:flex;gap:8px;flex-wrap:wrap}.footer{margin-top:20px;color:#8491a5;font-size:11px;line-height:1.7}
 
 .member-table{min-width:1150px}.member-table td:first-child{width:auto}.member-table .pick-col{width:54px;text-align:center}.member-table input[type="checkbox"]{width:17px;height:17px;accent-color:var(--orange);cursor:pointer}.member-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.count-label{font-size:12px;color:var(--muted);padding:8px 10px;background:#101620;border:1px solid #2d384a;border-radius:999px}.file-input{display:none}.library-intro{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
@@ -128,7 +139,13 @@ input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #3
       <button class="btn-secondary" id="randomMapBtn">🎲 모드별 랜덤 맵 추첨</button>
     </div>
   </div>
-  <div class="map-layout"><div><label for="mapSelect" class="section-note" style="display:block;margin-bottom:7px">전장 선택</label><select id="mapSelect"></select></div><div class="map-display"><div class="map-label">CURRENT MAP</div><div class="map-name" id="mapName">맵을 선택하세요</div><div class="map-mode" id="mapMode">모드 정보</div></div></div>
+  <div class="map-layout"><div><label for="mapSelect" class="section-note" style="display:block;margin-bottom:7px">전장 선택</label><select id="mapSelect"></select></div><div class="map-display" id="mapDisplay">
+  <div class="map-label"><span>CURRENT MAP</span><span class="roulette-badge" id="rouletteBadge" style="display:none">SPINNING</span></div>
+  <div class="roulette-viewport" id="rouletteViewport">
+    <div class="roulette-strip" id="rouletteStrip"><div class="roulette-item" id="mapName">맵을 선택하세요</div></div>
+  </div>
+  <div class="map-mode" id="mapMode">모드 정보</div>
+</div></div>
 </section>
 
 <section class="panel">
@@ -1470,31 +1487,158 @@ function handleMapChange(){
  setupMaps(idx);
 }
 
+let isMapSpinning = false;
+let rouletteRafId = null;
+
+function setRouletteSingleItem(nameText, modeText, state = "idle"){
+  const display = document.getElementById("mapDisplay");
+  const strip = document.getElementById("rouletteStrip");
+  const badge = document.getElementById("rouletteBadge");
+  const modeEl = document.getElementById("mapMode");
+  if(!strip) return;
+
+  strip.style.transition = "none";
+  strip.style.transform = "translateY(0px)";
+  strip.innerHTML = `<div class="roulette-item" id="mapName">${esc(nameText)}</div>`;
+  if(modeEl) modeEl.textContent = modeText;
+
+  if(display){
+    display.classList.toggle("spinning", state === "spinning");
+    display.classList.toggle("landed", state === "landed");
+  }
+  if(badge){
+    if(state === "spinning"){
+      badge.style.display = "inline-block";
+      badge.className = "roulette-badge";
+      badge.textContent = "ROULETTE";
+    } else if(state === "landed"){
+      badge.style.display = "inline-block";
+      badge.className = "roulette-badge done";
+      badge.textContent = "SELECTED";
+      setTimeout(() => {
+        if(!isMapSpinning && badge) badge.style.display = "none";
+        if(!isMapSpinning && display) display.classList.remove("landed");
+      }, 1800);
+    } else {
+      badge.style.display = "none";
+    }
+  }
+}
+
 function showMap(){
+ if(isMapSpinning) return;
  const sel = document.getElementById("mapSelect");
  const m = maps[Number(sel.value)];
  if(m){
-   document.getElementById("mapName").textContent = m.name;
-   document.getElementById("mapMode").textContent = `${m.mode} 모드`;
+   setRouletteSingleItem(m.name, `${m.mode} 모드`, "idle");
  } else {
-   document.getElementById("mapName").textContent = "해당 모드 맵 모두 완료";
-   document.getElementById("mapMode").textContent = "초기화 또는 모드 변경 필요";
+   setRouletteSingleItem("해당 모드 맵 모두 완료", "초기화 또는 모드 변경 필요", "idle");
  }
 }
 
 function randomMap(){
+ if(isMapSpinning) return;
  const availableOptions = [...document.querySelectorAll("#mapSelect option:not([disabled])")];
  if(availableOptions.length === 0){
    alert("선택된 조건의 모든 맵을 플레이했습니다! '플레이한 맵 초기화'를 눌러주세요.");
    return;
  }
- const randomOpt = availableOptions[Math.floor(Math.random() * availableOptions.length)];
- const idx = Number(randomOpt.value);
- 
- if(!playedMapIndices.includes(idx)){
-   playedMapIndices.push(idx);
+
+ const candidateIndices = availableOptions.map(opt => Number(opt.value));
+ const winnerIdx = candidateIndices[Math.floor(Math.random() * candidateIndices.length)];
+ const winnerMap = maps[winnerIdx];
+
+ const pool = candidateIndices.map(i => maps[i]);
+ const itemHeight = 44;
+ const totalSteps = Math.max(18, pool.length * 3 + 8);
+ const stripItems = [];
+
+ for(let s = 0; s < totalSteps; s++){
+   const m = pool[s % pool.length];
+   stripItems.push(m);
  }
- setupMaps(idx);
+ stripItems.push(winnerMap);
+
+ const strip = document.getElementById("rouletteStrip");
+ const display = document.getElementById("mapDisplay");
+ const badge = document.getElementById("rouletteBadge");
+ const modeEl = document.getElementById("mapMode");
+ const randomBtn = document.getElementById("randomMapBtn");
+ const modeFilter = document.getElementById("modeFilterSelect");
+ const mapSelect = document.getElementById("mapSelect");
+
+ if(!strip || !display){
+   if(!playedMapIndices.includes(winnerIdx)) playedMapIndices.push(winnerIdx);
+   setupMaps(winnerIdx);
+   return;
+ }
+
+ isMapSpinning = true;
+ if(randomBtn) randomBtn.disabled = true;
+ if(modeFilter) modeFilter.disabled = true;
+ if(mapSelect) mapSelect.disabled = true;
+
+ display.classList.remove("landed");
+ display.classList.add("spinning");
+ if(badge){
+   badge.style.display = "inline-block";
+   badge.className = "roulette-badge";
+   badge.textContent = "ROULETTE";
+ }
+
+ strip.style.transition = "none";
+ strip.style.transform = "translateY(0px)";
+ strip.innerHTML = stripItems.map((m, idx) => {
+   const isLast = idx === stripItems.length - 1;
+   return `<div class="roulette-item ${isLast ? "" : "blurred"}">${esc(m.name)}</div>`;
+ }).join("");
+
+ const targetOffset = (stripItems.length - 1) * itemHeight;
+ const duration = 2000;
+ const startTime = performance.now();
+ let lastHighlightedIndex = -1;
+
+ function easeOutQuart(t){
+   return 1 - Math.pow(1 - t, 4);
+ }
+
+ function step(now){
+   const elapsed = now - startTime;
+   const progress = Math.min(1, elapsed / duration);
+   const eased = easeOutQuart(progress);
+   const currentY = eased * targetOffset;
+
+   strip.style.transform = `translateY(-${currentY}px)`;
+
+   const currentIdx = Math.min(stripItems.length - 1, Math.floor(currentY / itemHeight));
+   if(currentIdx !== lastHighlightedIndex){
+     lastHighlightedIndex = currentIdx;
+     const curMap = stripItems[currentIdx];
+     if(modeEl && curMap){
+       modeEl.textContent = `${curMap.mode} 모드 · 추첨 중...`;
+     }
+   }
+
+   if(progress < 1){
+     rouletteRafId = requestAnimationFrame(step);
+   } else {
+     strip.querySelectorAll(".roulette-item").forEach(el => el.classList.remove("blurred"));
+     if(!playedMapIndices.includes(winnerIdx)){
+       playedMapIndices.push(winnerIdx);
+     }
+     isMapSpinning = false;
+     if(randomBtn) randomBtn.disabled = false;
+     if(modeFilter) modeFilter.disabled = false;
+     if(mapSelect) mapSelect.disabled = false;
+
+     setupMaps(winnerIdx);
+     setRouletteSingleItem(winnerMap.name, `${winnerMap.mode} 모드`, "landed");
+     msg("noticeBox", `🎲 룰렛 추첨 완료: [${winnerMap.mode}] ${winnerMap.name}`);
+   }
+ }
+
+ if(rouletteRafId) cancelAnimationFrame(rouletteRafId);
+ rouletteRafId = requestAnimationFrame(step);
 }
 
 document.getElementById("randomMapBtn").addEventListener("click", randomMap);
@@ -1820,4 +1964,3 @@ initApp();
 </script>
 </body>
 </html>
-
