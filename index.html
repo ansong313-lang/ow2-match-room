@@ -20,7 +20,7 @@ input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #3
 .map-layout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}.map-display{background:linear-gradient(135deg,#1d2938,#111720);border:1px solid #334155;border-radius:14px;padding:22px;min-width:220px}.map-label{color:var(--orange);font-size:11px;font-weight:900;letter-spacing:.12em}.map-name{font-size:26px;font-weight:900;margin:8px 0 5px}.map-mode{color:var(--muted);font-size:12px}
 .draft-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.draft-team{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#111720}.draft-title{padding:14px 16px;background:#1a2230;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.draft-content{padding:14px;display:grid;gap:13px}.slot-group label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}.slot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.slot-grid select{font-size:12px;padding:9px 7px}.hero-status{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.6}.section-actions{display:flex;gap:8px;flex-wrap:wrap}.footer{margin-top:20px;color:#8491a5;font-size:11px;line-height:1.7}
 
-.member-table{min-width:1150px}.member-table td:first-child{width:auto}.member-table .pick-col{width:42px;text-align:center}.member-table input[type="checkbox"]{width:17px;height:17px;accent-color:var(--orange);cursor:pointer}.member-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.count-label{font-size:12px;color:var(--muted);padding:8px 10px;background:#101620;border:1px solid #2d384a;border-radius:999px}.file-input{display:none}.library-intro{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.member-table{min-width:1150px}.member-table td:first-child{width:auto}.member-table .pick-col{width:54px;text-align:center}.member-table input[type="checkbox"]{width:17px;height:17px;accent-color:var(--orange);cursor:pointer}.member-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.count-label{font-size:12px;color:var(--muted);padding:8px 10px;background:#101620;border:1px solid #2d384a;border-radius:999px}.file-input{display:none}.library-intro{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 
 .tier-group{display:flex;gap:3px;align-items:center}
 .tier-group select.tier{flex:2}
@@ -53,7 +53,7 @@ input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #3
   </div>
   <div class="table-wrap">
     <table class="member-table">
-      <thead><tr><th class="pick-col">참가</th><th>#</th><th>이름</th><th>탱커 티어</th><th>딜러 티어</th><th>힐러 티어</th><th>개별 등록 / 삭제</th></tr></thead>
+      <thead><tr><th class="pick-col" title="전체 선택/해제"><input type="checkbox" id="toggleAllLibCheck" aria-label="참가 체크박스 전체 선택/해제"></th><th>#</th><th>이름</th><th>탱커 티어</th><th>딜러 티어</th><th>힐러 티어</th><th>개별 등록 / 삭제</th></tr></thead>
       <tbody id="libraryBody"></tbody>
     </table>
   </div>
@@ -80,7 +80,7 @@ input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #3
   <div class="results-top">
     <div><h2>03 · 팀 편성 결과</h2><div class="section-note">각 팀은 탱커 1 · 딜러 2 · 힐러 2로 구성되며, 탱커 체급 격차가 우선 제한됩니다.</div></div>
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-      <button class="btn-secondary" id="loadPrevTeamBtn" style="padding:8px 12px; font-size:12px;">📂 저장된 팀 편성 불러오기</button>
+      <button class="btn-secondary" id="loadPrevTeamBtn" style="padding:8px 12px; font-size:12px;">↩️ 직전 팀 편성 불러오기</button>
       <button class="btn-secondary" id="reshuffleBtn" style="padding:8px 12px; font-size:12px;">🔀 다른 조합으로 재추첨</button>
       <button class="btn-danger" id="resetTeamsBtn" style="padding:8px 12px; font-size:12px;">팀 편성 초기화</button>
       <div class="score-chip">팀 평균 점수 차이 <strong id="diffChip">—</strong></div>
@@ -248,6 +248,8 @@ let lastAssignedRoles = {};
 const STORAGE_PREFIX = "ow2MatchRoom_Days_v10";
 const LIB_KEY="ow2MatchRoomMemberLibrary_v10";
 const ROSTER_KEY="ow2MatchRoomRoster";
+const CURRENT_MATCH_KEY="ow2MatchRoomCurrentMatchData";
+const PREV_MATCH_KEY="ow2MatchRoomPrevMatchData";
 
 // ==========================================
 // ☁️ Supabase 서버 연동 함수
@@ -338,7 +340,6 @@ function getAllDaysData(){
   return raw ? JSON.parse(raw) : { "1일차 (오늘)": {} };
 }
 
-// 일차 숫자 기준 오름차순 정렬 (1일차, 2일차, 3일차... 10일차)
 function getSortedDayKeys(allDays) {
   return Object.keys(allDays).sort((a, b) => {
     const numA = parseInt(a.match(/^(\d+)일차/)?.[1] || 999999, 10);
@@ -534,8 +535,6 @@ function buildRows(data){
  body.innerHTML="";
  if(data && data.length > 0){
    data.forEach(p => addPlayerRow(p));
- } else {
-   for(let i=0; i<10; i++) addPlayerRow();
  }
  updateGraphMemberSelect();
 }
@@ -601,7 +600,12 @@ async function saveRoster(show=true){
 function loadRoster(show=true){
  const raw=localStorage.getItem(ROSTER_KEY);
  if(!raw){if(show)msg("errorBox","저장된 명단이 없습니다.");return false}
- try{buildRows(JSON.parse(raw));if(show)msg("noticeBox","명단을 불러왔습니다.");return true}
+ try{
+  const parsed = JSON.parse(raw).filter(p => Array.isArray(p) && p[0] && String(p[0]).trim() !== "");
+  buildRows(parsed);
+  if(show)msg("noticeBox","명단을 불러왔습니다.");
+  return true;
+ }
  catch(e){return false}
 }
 
@@ -802,6 +806,11 @@ function generateTeams(){
   return;
  }
 
+ // 직전 팀 편성 백업 (현재 팀이 있을 때만 저장)
+ if (currentMatchData) {
+   localStorage.setItem(PREV_MATCH_KEY, JSON.stringify(currentMatchData));
+ }
+
  excludedPlayers = validPlayers.filter(p => !matchPlayers.some(mp => mp.name === p.name));
  lastExcludedNames = excludedPlayers.map(p => p.name);
 
@@ -815,7 +824,7 @@ function generateTeams(){
  result.a.forEach((p, i) => { lastAssignedRoles[p.name] = result.assignA.assignment[i]; });
  result.b.forEach((p, i) => { lastAssignedRoles[p.name] = result.assignB.assignment[i]; });
 
- localStorage.setItem("ow2MatchRoomCurrentMatchData", JSON.stringify(currentMatchData));
+ localStorage.setItem(CURRENT_MATCH_KEY, JSON.stringify(currentMatchData));
  renderCurrentMatchView();
 }
 
@@ -851,17 +860,26 @@ function calculateTeamAvg(team, assign){
 }
 
 document.getElementById("loadPrevTeamBtn").addEventListener("click", () => {
-  const savedMatch = localStorage.getItem("ow2MatchRoomCurrentMatchData");
-  if(!savedMatch){
-    msg("noticeBox", "저장된 이전 팀 편성 결과가 없습니다.");
+  const prevMatch = localStorage.getItem(PREV_MATCH_KEY);
+  if(!prevMatch){
+    msg("noticeBox", "불러올 직전 팀 편성 결과가 없습니다. (최소 2번 이상 팀을 편성해야 합니다)");
     return;
   }
   try {
-    currentMatchData = JSON.parse(savedMatch);
+    const parsedPrev = JSON.parse(prevMatch);
+    if (currentMatchData) {
+      localStorage.setItem(PREV_MATCH_KEY, JSON.stringify(currentMatchData));
+    }
+    currentMatchData = parsedPrev;
+    localStorage.setItem(CURRENT_MATCH_KEY, JSON.stringify(currentMatchData));
+    lastExcludedNames = (currentMatchData.excluded || []).map(p => p.name);
+    lastAssignedRoles = {};
+    (currentMatchData.teamA || []).forEach((p, i) => { lastAssignedRoles[p.name] = currentMatchData.assignA[i]; });
+    (currentMatchData.teamB || []).forEach((p, i) => { lastAssignedRoles[p.name] = currentMatchData.assignB[i]; });
     renderCurrentMatchView();
-    msg("noticeBox", "저장된 이전 팀 편성 결과를 성공적으로 불러왔습니다!");
+    msg("noticeBox", "↩️ 직전에 편성되었던 팀을 다시 불러왔습니다!");
   } catch(e){
-    msg("noticeBox", "저장된 팀 편성 데이터를 불러오는 중 오류가 발생했습니다.");
+    msg("noticeBox", "직전 팀 편성 데이터를 불러오는 중 오류가 발생했습니다.");
   }
 });
 
@@ -904,7 +922,8 @@ function resetTeamResults(){
  currentMatchData = null;
  lastExcludedNames = [];
  lastAssignedRoles = {};
- localStorage.removeItem("ow2MatchRoomCurrentMatchData");
+ localStorage.removeItem(CURRENT_MATCH_KEY);
+ localStorage.removeItem(PREV_MATCH_KEY);
  document.getElementById("emptyState").style.display="block";
  const out = document.getElementById("teamsOutput");
  out.style.display="none";
@@ -1109,7 +1128,7 @@ function updateScoreChart(){
 
   const memberName = document.getElementById("graphMemberSelect").value;
   const allDays = getAllDaysData();
-  const dayKeys = getSortedDayKeys(allDays); // 👈 일차 번호 오름차순 정렬 적용
+  const dayKeys = getSortedDayKeys(allDays);
 
   const datasetsMap = {
     "탱커": { label: "탱커 평점", data: [], borderColor: "#ff8a3d", backgroundColor: "rgba(255,138,61,0.2)", tension: 0.1 },
@@ -1334,6 +1353,20 @@ function createLibraryTierSelectHTML(roleName){
  </div>`;
 }
 
+function syncToggleAllLibCheck(){
+ const toggleAll = document.getElementById("toggleAllLibCheck");
+ if(!toggleAll) return;
+ const picks = [...document.querySelectorAll("#libraryBody .lib-pick")];
+ if(picks.length === 0){
+   toggleAll.checked = false;
+   toggleAll.indeterminate = false;
+   return;
+ }
+ const checkedCount = picks.filter(cb => cb.checked).length;
+ toggleAll.checked = checkedCount === picks.length;
+ toggleAll.indeterminate = checkedCount > 0 && checkedCount < picks.length;
+}
+
 function renderLibrary(data){
  const tbody=document.getElementById("libraryBody");if(!tbody)return;tbody.innerHTML="";
  const libData = (data && data.length) ? data : defaultMemberLibrary;
@@ -1357,7 +1390,10 @@ function renderLibrary(data){
   if(m.dps){ selects[2].value=m.dps[0]; selects[3].value=String(m.dps[1]); }
   if(m.supp){ selects[4].value=m.supp[0]; selects[5].value=String(m.supp[1]); }
 
-  tr.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",updateLibraryCount));
+  tr.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",()=>{
+    updateLibraryCount();
+    syncToggleAllLibCheck();
+  }));
 
   tr.querySelector(".lib-single-add").addEventListener("click",()=>{
    const name = tr.querySelector(".lib-name").value.trim();
@@ -1373,17 +1409,27 @@ function renderLibrary(data){
    msg("libraryNotice",`[${memberData[0]}] 님이 참가자 명단에 추가되었습니다.`);
   });
 
-  // 행 자체를 완전히 삭제하고 번호를 다시 매기는 코드로 수정
   tr.querySelector(".lib-remove").addEventListener("click",()=>{
    tr.remove();
    document.querySelectorAll("#libraryBody tr").forEach((row, idx) => {
      row.children[1].textContent = String(idx + 1).padStart(2, "0");
    });
    updateLibraryCount();
+   syncToggleAllLibCheck();
   });
  });
  updateLibraryCount();
+ syncToggleAllLibCheck();
 }
+
+document.getElementById("toggleAllLibCheck").addEventListener("change", (e) => {
+  const checked = e.target.checked;
+  document.querySelectorAll("#libraryBody .lib-pick").forEach(cb => {
+    cb.checked = checked;
+  });
+  updateLibraryCount();
+  syncToggleAllLibCheck();
+});
 
 function readLibraryRows(){
  return [...document.querySelectorAll("#libraryBody tr")].map(tr=>{
@@ -1415,7 +1461,7 @@ function loadLibrary(show=true){
  const raw=localStorage.getItem(LIB_KEY);
  if(!raw){
   renderLibrary(defaultMemberLibrary);
-  if(show)msg("libraryNotice","기본 20명 명단을 불러왔습니다.");
+  if(show)msg("libraryNotice","기본 22명 명단을 불러왔습니다.");
   return true;
  }
  try{renderLibrary(JSON.parse(raw));if(show)msg("libraryNotice","보관함을 불러왔습니다.");return true}
@@ -1458,8 +1504,9 @@ document.getElementById("restoreFile").addEventListener("change", (e) => {
         initDaySelect();
       }
       if(parsed.roster) {
-        localStorage.setItem(ROSTER_KEY, JSON.stringify(parsed.roster));
-        buildRows(parsed.roster);
+        const validRoster = parsed.roster.filter(p => Array.isArray(p) && p[0] && String(p[0]).trim() !== "");
+        localStorage.setItem(ROSTER_KEY, JSON.stringify(validRoster));
+        buildRows(validRoster);
       }
       updateAllRowPreviews();
       renderStreaksTable();
@@ -1491,6 +1538,7 @@ document.getElementById("loadBtn").addEventListener("click",()=>loadRoster(true)
 document.getElementById("clearSaveBtn").addEventListener("click", async ()=>{
   if(confirm("저장 데이터를 삭제하시겠습니까?")){
     localStorage.removeItem(ROSTER_KEY);
+    buildRows([]);
     await saveToServer(true);
     msg("noticeBox","삭제되었습니다.");
   }
@@ -1515,16 +1563,11 @@ document.getElementById("loadLibraryBtn").addEventListener("click",async ()=>{
 });
 document.getElementById("useSelectedBtn").addEventListener("click",useSelectedMembers);
 
-// 초기화 및 서버 로드 실행
+// 초기화 및 서버 로드 실행 (참가자 명단은 자동 10명 채움 없이 빈 상태로 시작)
 async function initApp() {
   await loadFromServer();
   loadLibrary(false);
-  const rawRoster = localStorage.getItem(ROSTER_KEY);
-  if(rawRoster) {
-    try { buildRows(JSON.parse(rawRoster)); } catch(e) { buildRows(defaultMemberLibrary.map(m=>[m.name, m.tank, m.dps, m.supp])); }
-  } else {
-    buildRows(defaultMemberLibrary.map(m=>[m.name, m.tank, m.dps, m.supp]));
-  }
+  buildRows([]);
   setupMaps(); 
   setupDraft();
   initDaySelect();
@@ -1532,13 +1575,13 @@ async function initApp() {
   renderStreaksTable();
   updateGraphMemberSelect();
 
-  const savedMatch = localStorage.getItem("ow2MatchRoomCurrentMatchData");
+  const savedMatch = localStorage.getItem(CURRENT_MATCH_KEY);
   if(savedMatch){
     try {
       currentMatchData = JSON.parse(savedMatch);
       renderCurrentMatchView();
     } catch(e){
-      localStorage.removeItem("ow2MatchRoomCurrentMatchData");
+      localStorage.removeItem(CURRENT_MATCH_KEY);
     }
   }
 }
@@ -1547,3 +1590,4 @@ initApp();
 </script>
 </body>
 </html>
+
