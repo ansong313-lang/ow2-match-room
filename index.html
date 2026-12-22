@@ -42,6 +42,9 @@ input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #3
 .excluded-item{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;background:rgba(15,20,29,.65);border:1px solid rgba(255,138,61,.3);border-radius:8px;font-size:12px}
 .excluded-item select{width:auto;padding:4px 6px;font-size:11px;border-radius:6px}
 .role-summary{font-size:11px;color:var(--muted);margin-top:2px}
+.swap-selected{border-color:var(--orange) !important;box-shadow:0 0 0 2px rgba(255,138,61,.35);background:rgba(255,138,61,.12) !important}
+.swap-btn-active{background:linear-gradient(135deg,#ffb16e,var(--orange)) !important;color:#17120f !important;border:0 !important}
+.swap-guide{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:12px;color:#ffd8b8;background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.35);display:none;align-items:center;justify-content:space-between;gap:8px}
 
 @media(max-width:760px){.wrap{width:calc(100% - 20px);padding-top:24px}header{display:block}.pill{display:inline-block;margin-top:16px}.panel{padding:15px}.section-head{align-items:flex-start;flex-direction:column}.teams,.draft-grid{grid-template-columns:1fr}.table-footer{align-items:flex-start;flex-direction:column}.map-layout{grid-template-columns:1fr}.map-display{min-width:0}.slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -89,7 +92,7 @@ input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #3
 
 <section class="panel results" id="resultsSection">
   <div class="results-top">
-    <div><h2>03 · 팀 편성 결과</h2><div class="section-note">각 팀은 탱커 1 · 딜러 2 · 힐러 2로 구성되며, 카드 내 메뉴로 포지션 수정 및 A/B팀·휴식 인원 수동 교체가 가능합니다.</div></div>
+    <div><h2>03 · 팀 편성 결과</h2><div class="section-note">각 팀은 탱커 1 · 딜러 2 · 힐러 2로 구성됩니다. 교체할 멤버의 [교체하기] 버튼을 누른 뒤 다른 멤버(팀원/상대팀/휴식 인원)의 [교체하기] 버튼을 누르면 바로 맞교환됩니다.</div></div>
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
       <button class="btn-secondary" id="loadPrevTeamBtn" style="padding:8px 12px; font-size:12px;">↩️ 직전 팀 편성 불러오기</button>
       <button class="btn-secondary" id="reshuffleBtn" style="padding:8px 12px; font-size:12px;">🔀 다른 조합으로 재추첨</button>
@@ -98,6 +101,7 @@ input,select{width:100%;color:var(--text);background:#0f141d;border:1px solid #3
     </div>
   </div>
   <div class="empty" id="emptyState"><div class="symbol">✦</div><strong>아직 팀이 편성되지 않았어요.</strong><div style="margin-top:7px;font-size:13px">참가자 정보를 확인한 뒤 상단의 ‘스마트 팀 밸런스 생성’을 눌러주세요.</div></div>
+  <div class="swap-guide" id="swapGuide"><span id="swapGuideText"></span><button type="button" class="btn-secondary mini-btn" id="cancelSwapBtn">취소</button></div>
   <div class="teams" id="teamsOutput" style="display:none"></div>
   <div id="excludedOutput" style="display:none"></div>
   <div class="match-actions" id="matchActions" style="display:none">
@@ -255,6 +259,7 @@ let lastExcludedNames = [];
 let lastValidPlayersCache = []; 
 let scoreChartInstance = null;
 let lastAssignedRoles = {};
+let pendingSwapTarget = null; // { kind: 'team', teamKey, idx, name } | { kind: 'excl', name }
 
 const STORAGE_PREFIX = "ow2MatchRoom_Days_v10";
 const LIB_KEY="ow2MatchRoomMemberLibrary_v10";
@@ -796,6 +801,7 @@ function renderTeam(title, teamKey, team, assignment, avg, cls){
    </div>
    <div class="members">
      ${members.map(({p, origIdx, role}) => {
+       const isSelected = pendingSwapTarget && pendingSwapTarget.kind === "team" && pendingSwapTarget.teamKey === teamKey && pendingSwapTarget.idx === origIdx;
        const rData = p.roles[role];
        let bonusText = "";
        if(rData.bonus > 0){
@@ -803,7 +809,7 @@ function renderTeam(title, teamKey, team, assignment, avg, cls){
        } else if(rData.bonus < 0){
          bonusText = `<span class="tag" style="color:var(--red); background:rgba(255,111,120,0.1);">${rData.bonus}점 패배 감점</span>`;
        }
-       return `<div class="member">
+       return `<div class="member ${isSelected ? "swap-selected" : ""}">
          <div class="role-icon">${shortRole[role]}</div>
          <div class="member-info">
            <div class="member-name">${esc(p.name)}</div>
@@ -817,11 +823,7 @@ function renderTeam(title, teamKey, team, assignment, avg, cls){
              <select class="role-change-select" data-team="${teamKey}" data-idx="${origIdx}" title="배정 포지션 변경">
                ${roles.map(r => `<option value="${r}" ${r === role ? "selected" : ""}>${r}</option>`).join("")}
              </select>
-             <select class="swap-target-select" data-team="${teamKey}" data-idx="${origIdx}" title="교체 대상 선택">
-               <option value="">교체 대상 선택</option>
-               ${buildSwapOptionsHTML(teamKey, origIdx)}
-             </select>
-             <button type="button" class="btn-secondary mini-btn swap-exec-btn" data-team="${teamKey}" data-idx="${origIdx}">↔ 교체</button>
+             <button type="button" class="btn-secondary mini-btn swap-pick-btn ${isSelected ? "swap-btn-active" : ""}" data-team="${teamKey}" data-idx="${origIdx}">${isSelected ? "선택 취소" : (pendingSwapTarget ? "여기와 교체" : "교체하기")}</button>
            </div>
          </div>
        </div>`;
@@ -959,48 +961,84 @@ function swapActiveWithExcluded(teamKey, idx, excludedName){
   syncMatchCacheAndRender(`${outgoing.name} ↔ ${incoming.name} (휴식) 교체 완료`);
 }
 
+function updateSwapGuide(){
+  const guide = document.getElementById("swapGuide");
+  const guideText = document.getElementById("swapGuideText");
+  if(!guide || !guideText) return;
+  if(pendingSwapTarget){
+    guide.style.display = "flex";
+    const where = pendingSwapTarget.kind === "excl"
+      ? "휴식"
+      : (pendingSwapTarget.teamKey === "teamA" ? "Team A" : "Team B");
+    guideText.textContent = `🔄 [${where}] ${pendingSwapTarget.name} 선택됨 — 교체할 다른 멤버의 [여기와 교체] 버튼을 눌러주세요.`;
+  } else {
+    guide.style.display = "none";
+  }
+}
+
+function handleSwapPick(target){
+  if(!pendingSwapTarget){
+    pendingSwapTarget = target;
+    renderCurrentMatchView();
+    return;
+  }
+  const sameTeam = pendingSwapTarget.kind === "team" && target.kind === "team"
+    && pendingSwapTarget.teamKey === target.teamKey && pendingSwapTarget.idx === target.idx;
+  const sameExcl = pendingSwapTarget.kind === "excl" && target.kind === "excl"
+    && pendingSwapTarget.name === target.name;
+  if(sameTeam || sameExcl){
+    pendingSwapTarget = null;
+    renderCurrentMatchView();
+    return;
+  }
+  const first = pendingSwapTarget;
+  pendingSwapTarget = null;
+  if(first.kind === "team" && target.kind === "team"){
+    swapTeamMembers(first.teamKey, first.idx, target.teamKey, target.idx);
+  } else if(first.kind === "team" && target.kind === "excl"){
+    swapActiveWithExcluded(first.teamKey, first.idx, target.name);
+  } else if(first.kind === "excl" && target.kind === "team"){
+    swapActiveWithExcluded(target.teamKey, target.idx, first.name);
+  } else {
+    msg("noticeBox", "휴식 인원끼리는 교체할 수 없습니다. 팀에 배정된 멤버를 선택해주세요.");
+    renderCurrentMatchView();
+  }
+}
+
 function bindMatchControlEvents(){
+  updateSwapGuide();
+  const cancelBtn = document.getElementById("cancelSwapBtn");
+  if(cancelBtn){
+    cancelBtn.onclick = () => {
+      pendingSwapTarget = null;
+      renderCurrentMatchView();
+    };
+  }
+
   document.querySelectorAll(".role-change-select").forEach(sel => {
     sel.addEventListener("change", () => {
       const tKey = sel.dataset.team;
       const idx = Number(sel.dataset.idx);
       const assignKey = tKey === "teamA" ? "assignA" : "assignB";
       currentMatchData[assignKey][idx] = sel.value;
+      pendingSwapTarget = null;
       syncMatchCacheAndRender("배정 포지션을 수정했습니다.");
     });
   });
 
-  document.querySelectorAll(".swap-exec-btn").forEach(btn => {
+  document.querySelectorAll(".swap-pick-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      const tKey = btn.dataset.team;
+      const teamKey = btn.dataset.team;
       const idx = Number(btn.dataset.idx);
-      const sel = btn.parentElement.querySelector(".swap-target-select");
-      const val = sel?.value || "";
-      if(!val){
-        alert("교체할 대상을 선택해주세요.");
-        return;
-      }
-      if(val.startsWith("team:")){
-        const [, targetTeam, targetIdxStr] = val.split(":");
-        swapTeamMembers(tKey, idx, targetTeam, Number(targetIdxStr));
-      } else if(val.startsWith("excl:")){
-        const excludedName = val.slice(5);
-        swapActiveWithExcluded(tKey, idx, excludedName);
-      }
+      const name = currentMatchData[teamKey][idx].name;
+      handleSwapPick({ kind: "team", teamKey, idx, name });
     });
   });
 
-  document.querySelectorAll(".excl-swap-btn").forEach(btn => {
+  document.querySelectorAll(".excl-pick-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      const exclName = btn.dataset.name;
-      const sel = btn.parentElement.querySelector(".excl-target-select");
-      const val = sel?.value || "";
-      if(!val){
-        alert("투입할 팀 슬롯을 선택해주세요.");
-        return;
-      }
-      const [targetTeam, targetIdxStr] = val.split(":");
-      swapActiveWithExcluded(targetTeam, Number(targetIdxStr), exclName);
+      const name = btn.dataset.name;
+      handleSwapPick({ kind: "excl", name });
     });
   });
 }
@@ -1019,27 +1057,17 @@ function renderCurrentMatchView(){
 
   const exclOut = document.getElementById("excludedOutput");
   if(currentMatchData.excluded && currentMatchData.excluded.length > 0){
-    const slotOptions = [];
-    [["teamA", "A"], ["teamB", "B"]].forEach(([tKey, label]) => {
-      const team = currentMatchData[tKey] || [];
-      const assign = currentMatchData[tKey === "teamA" ? "assignA" : "assignB"] || [];
-      team.forEach((p, i) => {
-        slotOptions.push(`<option value="${tKey}:${i}">[${label}팀/${shortRole[assign[i]]}] ${esc(p.name)}</option>`);
-      });
-    });
-    const slotOptHTML = slotOptions.join("");
-
     exclOut.style.display = "block";
     exclOut.innerHTML = `<div class="excluded-box">
       <strong>☕ 이번 경기 휴식(제외) 인원 (${currentMatchData.excluded.length}명):</strong>
       <div class="excluded-list">
-        ${currentMatchData.excluded.map(p => `
-          <span class="excluded-item">
+        ${currentMatchData.excluded.map(p => {
+          const isSelected = pendingSwapTarget && pendingSwapTarget.kind === "excl" && pendingSwapTarget.name === p.name;
+          return `<span class="excluded-item ${isSelected ? "swap-selected" : ""}">
             <span>${esc(p.name)}${p.resting ? `<span class="badge-rest">수동 휴식</span>` : ""}</span>
-            <select class="excl-target-select"><option value="">투입 슬롯 선택</option>${slotOptHTML}</select>
-            <button type="button" class="btn-primary mini-btn excl-swap-btn" data-name="${esc(p.name)}">↔ 교체</button>
-          </span>
-        `).join("")}
+            <button type="button" class="btn-secondary mini-btn excl-pick-btn ${isSelected ? "swap-btn-active" : ""}" data-name="${esc(p.name)}">${isSelected ? "선택 취소" : (pendingSwapTarget ? "여기와 교체" : "교체하기")}</button>
+          </span>`;
+        }).join("")}
       </div>
       <span style="margin-left:auto; color:var(--green); font-weight:800;">(※ 자동 제외 인원은 다음 판 100% 우선 출전됩니다)</span>
     </div>`;
@@ -1120,6 +1148,7 @@ document.getElementById("copyResultBtn").addEventListener("click", () => {
 
 function resetTeamResults(){
  currentMatchData = null;
+ pendingSwapTarget = null;
  lastExcludedNames = [];
  lastAssignedRoles = {};
  localStorage.removeItem(CURRENT_MATCH_KEY);
