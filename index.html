@@ -214,7 +214,6 @@ const defaultMemberLibrary = [
   { name: "영찬", tank: ["플레이 안 함", 1], dps: ["플래티넘", 4], supp: ["플래티넘", 5], selected: true },
   { name: "동준", tank: ["그랜드마스터", 4], dps: ["그랜드마스터", 4], supp: ["그랜드마스터", 4], selected: true },
   { name: "현규", tank: ["플레이 안 함", 3], dps: ["그랜드마스터", 2], supp: ["마스터", 2], selected: true },
-  { name: "찬", tank: ["마스터", 5], dps: ["그랜드마스터", 4], supp: ["플레이 안 함", 3], selected: true },
   { name: "연어", tank: ["마스터", 5], dps: ["마스터", 3], supp: ["그랜드마스터", 5], selected: true },
   { name: "즹즹이", tank: ["다이아몬드", 2], dps: ["플레이 안 함", 1], supp: ["플레이 안 함", 1], selected: true },
   { name: "느좆", tank: ["다이아몬드", 4], dps: ["다이아몬드", 3], supp: ["마스터", 3], selected: true },
@@ -1349,7 +1348,7 @@ function renderLibrary(data){
   <td>${createLibraryTierSelectHTML("힐러")}</td>
   <td>
     <button type="button" class="btn-primary lib-single-add" style="padding:6px 10px; font-size:11px; margin-right:4px;">참가 등록</button>
-    <button type="button" class="btn-secondary lib-remove" style="padding:6px 8px; font-size:11px;">비우기</button>
+    <button type="button" class="btn-secondary lib-remove" style="padding:6px 8px; font-size:11px;">삭제</button>
   </td>`;
   tbody.appendChild(tr);
 
@@ -1374,9 +1373,12 @@ function renderLibrary(data){
    msg("libraryNotice",`[${memberData[0]}] 님이 참가자 명단에 추가되었습니다.`);
   });
 
+  // 행 자체를 완전히 삭제하고 번호를 다시 매기는 코드로 수정
   tr.querySelector(".lib-remove").addEventListener("click",()=>{
-   tr.querySelector(".lib-pick").checked=false;
-   tr.querySelector(".lib-name").value="";
+   tr.remove();
+   document.querySelectorAll("#libraryBody tr").forEach((row, idx) => {
+     row.children[1].textContent = String(idx + 1).padStart(2, "0");
+   });
    updateLibraryCount();
   });
  });
